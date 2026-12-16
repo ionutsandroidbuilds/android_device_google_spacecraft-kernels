@@ -42,7 +42,12 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 IMAGES = ['boot.img', 'dtbo.img', 'vendor_kernel_boot.img', 'vendor_dlkm.img', 'system_dlkm.img']
 RECOVERY_LIST = os.path.join(HERE, '..', 'spacecraft', 'recovery', 'modules.load.vendor_kernel_boot')
-PRODUCT_MK = os.path.join(HERE, '..', 'spacecraft', 'lineage_kodiak.mk')
+PRODUCT_MKS = [
+    os.path.join(HERE, '..', 'spacecraft', 'lineage_cubs.mk'),
+    os.path.join(HERE, '..', 'spacecraft', 'lineage_grizzly.mk'),
+    os.path.join(HERE, '..', 'spacecraft', 'lineage_kodiak.mk'),
+    os.path.join(HERE, '..', 'spacecraft', 'lineage_yogi.mk'),
+]
 
 
 def die(msg):
@@ -234,7 +239,7 @@ def main():
     ap.add_argument('source')
     ap.add_argument('--out', default=os.path.join(HERE, '6.12'))
     ap.add_argument('--update-fingerprint', action='store_true',
-                    help=f'write the stock build id/number to {os.path.relpath(PRODUCT_MK, HERE)}')
+                    help='write the stock build id/number to spacecraft/lineage_*.mk')
     args = ap.parse_args()
 
     out = os.path.abspath(args.out)
@@ -317,11 +322,14 @@ def main():
         m = re.match(r'[^:]+:[^/]+/([^/]+)/([^:]+):', fp)
         if m and args.update_fingerprint:
             build_id, build_number = m.groups()
-            mk = open(PRODUCT_MK).read()
-            mk = re.sub(r'^STOCK_BUILD_ID := .*$', f'STOCK_BUILD_ID := {build_id}', mk, flags=re.M)
-            mk = re.sub(r'^STOCK_BUILD_NUMBER := .*$', f'STOCK_BUILD_NUMBER := {build_number}', mk, flags=re.M)
-            open(PRODUCT_MK, 'w').write(mk)
-            print(f'Updated {os.path.relpath(PRODUCT_MK, HERE)}')
+            for product_mk in PRODUCT_MKS:
+                if not os.path.exists(product_mk):
+                    continue
+                mk = open(product_mk).read()
+                mk = re.sub(r'^STOCK_BUILD_ID := .*$', f'STOCK_BUILD_ID := {build_id}', mk, flags=re.M)
+                mk = re.sub(r'^STOCK_BUILD_NUMBER := .*$', f'STOCK_BUILD_NUMBER := {build_number}', mk, flags=re.M)
+                open(product_mk, 'w').write(mk)
+                print(f'Updated {os.path.relpath(product_mk, HERE)}')
 
     print(f'Done: {out}' + (f' ({errors} error(s))' if errors else ''))
     return 1 if errors else 0
